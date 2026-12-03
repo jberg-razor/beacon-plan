@@ -1,0 +1,291 @@
+<div class="page-header">
+  <nav class="left breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/ideas"><i class="bi bi-lightbulb"></i>Ideas</a>
+    <i class="bi bi-chevron-right sep"></i>
+    <span class="cur">{{ isNew() ? 'New Idea' : (idea()?.title ?? '...') }}</span>
+  </nav>
+  <div class="right">
+    @if (mode() === 'view' && idea(); as idea) {
+      <button
+        type="button"
+        class="upvote inline"
+        [class.on]="idea.voted"
+        [disabled]="voting()"
+        [attr.aria-pressed]="idea.voted"
+        [attr.aria-label]="idea.voted ? 'Remove your vote' : 'Upvote'"
+        (click)="toggleVote()"
+      >
+        <i class="bi bi-caret-up-fill"></i>{{ idea.votes }}
+      </button>
+    }
+    @if (mode() !== 'view' || idea()) {
+      <app-edit-actions
+        [mode]="mode()"
+        [saving]="saving()"
+        deleteLabel="Delete idea"
+        (startEdit)="startEdit()"
+        (cancelEdit)="cancelEdit()"
+        (save)="save()"
+        (remove)="askDelete()"
+      >
+        <p-button
+          label="Link"
+          icon="bi bi-link-45deg"
+          iconPos="left"
+          [text]="true"
+          severity="secondary"
+          (onClick)="linkMenuRef.toggle($event)"
+        />
+        <p-menu #linkMenuRef [model]="linkMenu()" [popup]="true" appendTo="body" />
+      </app-edit-actions>
+    }
+  </div>
+</div>
+
+<div class="page-body">
+  @if (mode() === 'view') {
+    @if (idea(); as idea) {
+      <div class="form-page">
+        <div class="section-divider"><b>Idea</b></div>
+        <app-field-row label="Status">
+          <p-tag [value]="STATUS[idea.status].label" [severity]="STATUS[idea.status].severity" />
+        </app-field-row>
+        <app-field-row label="Author">
+          <span class="person">
+            <app-avatar [person]="idea.author" />&#64;{{ idea.author.login }} ·
+            {{ idea.createdAt | shortDate }}
+          </span>
+        </app-field-row>
+        <app-field-row label="Roadmap item">
+          @if (idea.roadmapItem) {
+            <a [routerLink]="['/roadmap', idea.roadmapItem]">
+              {{ roadmapItem()?.title ?? '#' + idea.roadmapItem }}
+            </a>
+            @if (roadmapItem(); as item) {
+              <p-tag
+                [value]="HORIZON[item.horizon].label"
+                [severity]="HORIZON[item.horizon].severity"
+              />
+            }
+          } @else {
+            <span class="muted">Not on the roadmap</span>
+          }
+        </app-field-row>
+        <app-field-row label="Issues">
+          @if (idea.issues.length) {
+            <div class="stack">
+              @for (n of idea.issues; track n) {
+                <a [routerLink]="['/issues', n]">#{{ n }} {{ issueTitle(n) }}</a>
+              }
+            </div>
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+        <app-field-row label="Labels">
+          @if (idea.labels.length) {
+            <app-label-tags [labels]="idea.labels" />
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+
+        <div class="section-divider"><b>Concept</b></div>
+        <app-markdown-view
+          class="form-indent"
+          [markdown]="idea.body"
+          emptyText="No concept written yet."
+        />
+
+        <div class="section-divider">
+          <b>Draft issues</b>
+          @if (drafts().length) {
+            <p-button
+              label="Commit to Work"
+              icon="bi bi-box-arrow-in-right"
+              [text]="true"
+              size="small"
+              (onClick)="commitOpen.set(true)"
+            />
+          }
+        </div>
+        <div class="form-indent">
+          <div class="list">
+            @for (draft of drafts(); track draft.number) {
+              <div class="list-row compact static">
+                <a class="row-link" [routerLink]="['/issues', draft.number]">
+                  <app-status-icon [status]="draft.status" [draft]="true" />
+                  <span class="row-number">#{{ draft.number }}</span>
+                  <div class="row-info">
+                    <div class="row-title">{{ draft.title }}</div>
+                  </div>
+                  <app-label-tags [labels]="draft.labels" />
+                  <app-avatar [person]="draft.assignee" />
+                </a>
+                <span class="row-actions">
+                  <p-button
+                    icon="bi bi-pencil"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    severity="secondary"
+                    [ariaLabel]="'Edit draft #' + draft.number"
+                    (onClick)="editedDraft.set(draft)"
+                  />
+                  <p-button
+                    icon="bi bi-trash"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    severity="danger"
+                    [ariaLabel]="'Delete draft #' + draft.number"
+                    (onClick)="deleteDraft(draft)"
+                  />
+                </span>
+              </div>
+            } @empty {
+              <span class="muted">
+                No draft issues yet. Break the idea down before committing to it.
+              </span>
+            }
+          </div>
+          <div class="quick-add">
+            <input
+              pInputText
+              placeholder="Add a draft issue..."
+              aria-label="New draft issue title"
+              maxlength="256"
+              [ngModel]="newDraftTitle()"
+              (ngModelChange)="newDraftTitle.set($event)"
+              (keydown.enter)="addDraft()"
+            />
+            <p-button
+              label="Add"
+              icon="bi bi-plus-lg"
+              [outlined]="true"
+              [loading]="addingDraft()"
+              [disabled]="addingDraft()"
+              (onClick)="addDraft()"
+            />
+          </div>
+        </div>
+
+        <div class="section-divider"><b>Attachments</b></div>
+        <app-idea-attachments
+          class="form-indent"
+          [idea]="idea.number"
+          [attachments]="attachments()"
+          [editing]="false"
+        />
+
+        <div class="section-divider"><b>Discussion</b></div>
+        <app-discussion class="form-indent" [number]="idea.number" />
+      </div>
+
+      <app-commit-dialog
+        [(visible)]="commitOpen"
+        [idea]="idea.number"
+        [drafts]="drafts()"
+        [defaultRoadmapItem]="idea.roadmapItem"
+        (committed)="onCommitted($event)"
+      />
+      <app-draft-dialog [(draft)]="editedDraft" (saved)="onDraftSaved($event)" />
+      <app-pick-dialog
+        [(visible)]="roadmapPickOpen"
+        header="Add to a roadmap item"
+        placeholder="Choose a roadmap item"
+        hint="The idea feeds this roadmap item. It replaces any roadmap item the idea has now."
+        [options]="roadmapOptions()"
+        [saving]="linking()"
+        (picked)="linkRoadmapItem($event)"
+      />
+      <app-pick-dialog
+        [(visible)]="issuePickOpen"
+        header="Link to an issue"
+        placeholder="Choose an open issue"
+        hint="The idea becomes a proposed approach for this issue."
+        [options]="unlinkedIssueOptions()"
+        [loading]="openIssues() === undefined"
+        [saving]="linking()"
+        (picked)="linkIssue($event)"
+      />
+    } @else if (loading()) {
+      <div class="loading-page">Loading the idea...</div>
+    }
+  } @else {
+    <form class="form-page" [formGroup]="form" (ngSubmit)="save()">
+      <div class="section-divider"><b>Idea</b></div>
+      <app-field-row label="Title" [required]="true" for="idea-title">
+        <input
+          pInputText
+          id="idea-title"
+          formControlName="title"
+          placeholder="A short name for the idea"
+          maxlength="256"
+        />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <span class="field-error">A title is required.</span>
+        }
+      </app-field-row>
+      <app-field-row label="Status" for="idea-status">
+        <p-select
+          inputId="idea-status"
+          formControlName="status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+        />
+      </app-field-row>
+      <app-field-row label="Roadmap item" for="idea-roadmap">
+        <p-select
+          inputId="idea-roadmap"
+          formControlName="roadmapItem"
+          [options]="roadmapEditOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+        />
+      </app-field-row>
+      <app-field-row label="Issues" for="idea-issues">
+        <p-multiselect
+          inputId="idea-issues"
+          formControlName="issues"
+          [options]="issueOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          display="chip"
+          placeholder="Issues this idea is an approach for"
+        />
+      </app-field-row>
+      <app-field-row label="Labels" for="idea-labels">
+        <p-multiselect
+          inputId="idea-labels"
+          formControlName="labels"
+          [options]="labelOptions()"
+          [filter]="true"
+          display="chip"
+          placeholder="None"
+        />
+      </app-field-row>
+
+      <div class="section-divider"><b>Concept</b></div>
+      <div class="form-indent">
+        <app-markdown-editor
+          ariaLabel="Concept"
+          placeholder="Describe the problem and the proposal. Markdown and ```mermaid diagrams are supported."
+          [value]="form.controls.body.value"
+          (valueChange)="form.controls.body.setValue($event)"
+        />
+      </div>
+
+      <div class="section-divider"><b>Attachments</b></div>
+      <app-idea-attachments
+        class="form-indent"
+        [idea]="idea()?.number"
+        [attachments]="attachments()"
+        [editing]="true"
+      />
+    </form>
+  }
+</div>

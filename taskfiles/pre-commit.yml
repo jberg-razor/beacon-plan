@@ -1,0 +1,14 @@
+version: "3"
+
+tasks:
+  run:
+    dir: "{{.ROOT_DIR}}/{{.COMPONENT_DIR}}"
+    desc: Run the pre-commit checks for the Component
+    cmds:
+      - npm run lint
+      - npm run format:check
+      - npm test
+      - npm run build
+    requires:
+      vars:
+        - COMPONENT_DIR

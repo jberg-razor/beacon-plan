@@ -1,0 +1,8 @@
+# Planning / scratch notes (kept local, shared across sessions)
+.plans/
+node_modules/
+dist/
+.angular/
+.cache/
+.env
+.task/

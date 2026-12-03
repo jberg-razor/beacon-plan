@@ -1,0 +1,7 @@
+<label class="field-label" [attr.for]="for()">
+  {{ label() }}
+  @if (required()) {
+    <span class="req" aria-hidden="true">*</span>
+  }
+</label>
+<div class="field-value"><ng-content /></div>

@@ -1,0 +1,58 @@
+@if (!editing()) {
+  @if (attachments().length) {
+    <div class="file-cards">
+      @for (a of attachments(); track a.name) {
+        <app-file-attachment-card
+          [name]="a.name"
+          [size]="a.size"
+          [image]="a.kind === 'image'"
+          [href]="url(a.name)"
+          [thumbUrl]="a.kind === 'image' ? url(a.name) : undefined"
+        />
+      }
+    </div>
+  } @else {
+    <span class="muted">No attachments</span>
+  }
+} @else {
+  <div class="attachments-edit">
+    @if (kept().length || pending().length) {
+      <div class="file-cards">
+        @for (a of kept(); track a.name) {
+          <app-file-attachment-card
+            [name]="a.name"
+            [size]="a.size"
+            [image]="a.kind === 'image'"
+            [href]="url(a.name)"
+            [thumbUrl]="a.kind === 'image' ? url(a.name) : undefined"
+            [removable]="true"
+            (remove)="removeSaved(a.name)"
+          />
+        }
+        @for (p of pending(); track p) {
+          <app-file-attachment-card
+            [name]="p.file.name"
+            [size]="p.file.size"
+            [image]="!!p.preview"
+            [thumbUrl]="p.preview"
+            [pending]="true"
+            [removable]="true"
+            (remove)="removePending(p)"
+          />
+        }
+      </div>
+    }
+    <label
+      class="dropzone"
+      [class.over]="over()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="over.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <i class="bi bi-cloud-arrow-up" style="font-size: 24px"></i>
+      <span>Drop files or screenshots here, or click to browse</span>
+      <small class="hint">Paste an image (Ctrl+V) to attach a screenshot. Up to 10 MB each.</small>
+      <input type="file" multiple (change)="onPick($event)" />
+    </label>
+  </div>
+}

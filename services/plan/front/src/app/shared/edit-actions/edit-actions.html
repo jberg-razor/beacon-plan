@@ -1,0 +1,21 @@
+@if (mode() === 'view') {
+  <p-button
+    icon="bi bi-trash"
+    severity="danger"
+    [text]="true"
+    [ariaLabel]="deleteLabel()"
+    [pTooltip]="deleteLabel()"
+    (onClick)="remove.emit()"
+  />
+  <ng-content />
+  <p-button label="Edit" icon="bi bi-pencil" [outlined]="true" (onClick)="startEdit.emit()" />
+} @else {
+  <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="cancelEdit.emit()" />
+  <p-button
+    [label]="mode() === 'create' ? 'Create' : 'Save'"
+    icon="bi bi-check-lg"
+    [loading]="saving()"
+    [disabled]="saving()"
+    (onClick)="save.emit()"
+  />
+}

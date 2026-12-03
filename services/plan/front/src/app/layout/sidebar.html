@@ -1,0 +1,51 @@
+<div class="header">
+  <a routerLink="/ideas" aria-label="Beacon Plan home">
+    <img [src]="dark() ? 'beacon-logo-dark.svg' : 'beacon-logo-light.svg'" alt="BeaconAI" />
+  </a>
+  <p-button
+    icon="bi bi-layout-sidebar"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    ariaLabel="Hide sidebar"
+    pTooltip="Hide sidebar"
+    (onClick)="collapse.emit()"
+  />
+</div>
+<nav class="top" aria-label="Main">
+  @for (item of nav; track item.path) {
+    <a class="nav-btn" [routerLink]="item.path" routerLinkActive="active">
+      <i class="bi" [class]="'bi ' + item.icon"></i>{{ item.label }}
+    </a>
+  }
+  <div class="card-header">Current priorities</div>
+  @for (item of currentPriorities(); track item.number) {
+    <a
+      class="nav-btn nav-sub"
+      [routerLink]="['/roadmap', item.number]"
+      routerLinkActive="active"
+      [title]="item.title"
+    >
+      {{ item.title }}
+    </a>
+  } @empty {
+    <span class="nav-empty">Nothing in Now yet</span>
+  }
+  <div class="card-header">My work</div>
+  @if (me(); as me) {
+    <a class="nav-btn nav-sub" routerLink="/issues" [queryParams]="{ assignee: me.login }">
+      Assigned to me
+      @if (myOpenIssueCount() !== undefined) {
+        <span class="badge">{{ myOpenIssueCount() }}</span>
+      }
+    </a>
+  }
+</nav>
+<div class="footer">
+  <button type="button" class="nav-btn" (click)="menu.toggle($event)" aria-haspopup="menu">
+    <i class="bi bi-person-circle"></i>
+    <span class="grow">{{ me()?.login ?? '...' }}</span>
+    <i class="bi bi-list"></i>
+  </button>
+  <p-menu #menu [model]="userMenu()" [popup]="true" appendTo="body" />
+</div>

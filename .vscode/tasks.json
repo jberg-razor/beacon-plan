@@ -1,0 +1,35 @@
+{
+  // Opened automatically when the folder opens (the devcontainer sets task.allowAutomaticTasks).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "bash",
+      "type": "process",
+      "command": "bash",
+      "args": ["-l"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "focus": true, "reveal": "always" },
+      "runOptions": { "runOn": "folderOpen" }
+    },
+    {
+      "label": "server:start",
+      "type": "shell",
+      "command": "task server:start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "runOptions": { "runOn": "folderOpen" }
+    },
+    {
+      // Waits up to 60s for the server, so the two don't regenerate the swagger at once.
+      "label": "front:start",
+      "type": "shell",
+      "command": "for i in $(seq 60); do (exec 3<>/dev/tcp/127.0.0.1/3100) 2>/dev/null && break; sleep 1; done; task front:start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "runOptions": { "runOn": "folderOpen" }
+    }
+  ]
+}

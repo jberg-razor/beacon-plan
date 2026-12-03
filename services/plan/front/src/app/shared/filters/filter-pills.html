@@ -1,0 +1,12 @@
+@for (pill of pills(); track pill.key) {
+  <span class="filter-pill">
+    {{ pill.label }}
+    <button
+      type="button"
+      [attr.aria-label]="'Remove filter ' + pill.label"
+      (click)="clear.emit(pill.key)"
+    >
+      <i class="bi bi-x"></i>
+    </button>
+  </span>
+}

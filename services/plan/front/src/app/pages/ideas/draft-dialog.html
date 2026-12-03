@@ -1,0 +1,58 @@
+<p-dialog
+  [header]="'Edit draft #' + (draft()?.number ?? '')"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '480px' }"
+  [visible]="!!draft()"
+  (visibleChange)="$event || close()"
+>
+  <div class="dialog-fields">
+    <app-field-row label="Title" [required]="true" for="draft-title-edit">
+      <input
+        pInputText
+        id="draft-title-edit"
+        maxlength="256"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event); titleMissing.set(false)"
+        (keydown.enter)="save()"
+      />
+      @if (titleMissing()) {
+        <span class="field-error">A title is required.</span>
+      }
+    </app-field-row>
+    <app-field-row label="Assignee" for="draft-assignee">
+      <p-select
+        inputId="draft-assignee"
+        [options]="peopleOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        appendTo="body"
+        [ngModel]="assignee()"
+        (ngModelChange)="assignee.set($event)"
+      />
+    </app-field-row>
+    <app-field-row label="Labels" for="draft-labels">
+      <p-multiselect
+        inputId="draft-labels"
+        [options]="labelOptions()"
+        [filter]="true"
+        display="chip"
+        placeholder="None"
+        appendTo="body"
+        [ngModel]="labels()"
+        (ngModelChange)="labels.set($event)"
+      />
+    </app-field-row>
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close()" />
+    <p-button
+      label="Save"
+      icon="bi bi-check-lg"
+      [loading]="saving()"
+      [disabled]="saving()"
+      (onClick)="save()"
+    />
+  </ng-template>
+</p-dialog>

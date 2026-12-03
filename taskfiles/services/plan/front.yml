@@ -1,0 +1,71 @@
+version: "3"
+
+includes:
+  pre-commit:
+    taskfile: ../../pre-commit.yml
+    internal: true
+
+  plan:server:
+    taskfile: ./server.yml
+    internal: true
+
+tasks:
+  init:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Init Front (npm ci)
+    cmd: npm ci --no-fund --no-audit
+
+  generate:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Generate the front-end API client from server/dist/swagger.json
+    cmds:
+      - task: plan:server:generate
+      - npm run generate
+
+  start:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Start the Front dev server on :4300 (proxies /api to :3100)
+    deps: [plan:server:generate]
+    cmd: npm run start
+
+  build:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Build Front
+    run: once
+    cmds:
+      - task: plan:server:generate
+      - npm run build
+
+  test:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Test Front
+    cmds:
+      # The specs import the generated client in dist/api-client.
+      - task: generate
+      - npm test
+
+  lint:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Lint Front
+    cmd: npm run lint
+
+  format:
+    dir: "{{.ROOT_DIR}}/services/plan/front"
+    desc: Format Front code
+    cmds:
+      - npm run lint:fix
+      - npm run format
+
+  pre-commit:
+    desc: Run pre-commit checks for the Front
+    cmds:
+      - task: generate
+      - task: pre-commit:run
+        vars:
+          COMPONENT_DIR: services/plan/front
+
+  docker:build:
+    # Repo-root context: the build regenerates the server swagger for the API client.
+    dir: "{{.ROOT_DIR}}"
+    desc: Build the Front (nginx + SPA) Docker image as beacon-plan-front:local
+    cmd: docker build -f services/plan/front/Dockerfile -t beacon-plan-front:local .

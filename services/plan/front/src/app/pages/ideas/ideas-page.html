@@ -1,0 +1,111 @@
+<div class="page-header">
+  <div class="left"><h2>Ideas</h2></div>
+  <div class="right">
+    <p-button label="New Idea" icon="bi bi-plus-lg" routerLink="/ideas/new" />
+  </div>
+</div>
+<div class="page-body">
+  <div class="search-toolbar">
+    <app-search-box
+      placeholder="Search ideas..."
+      [value]="filter().q ?? ''"
+      (queryChange)="setParam('q', $event)"
+    />
+    <p-select
+      [options]="sortOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="filter().sort"
+      (ngModelChange)="setParam('sort', $event)"
+      ariaLabel="Sort ideas"
+    />
+    <app-toolbar-filter title="Filter ideas" [active]="pills().length">
+      <div class="filter-field">
+        <label class="filter-field-label" for="idea-status">Status</label>
+        <p-select
+          inputId="idea-status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="filter().status ?? null"
+          (ngModelChange)="setParam('status', $event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label class="filter-field-label" for="idea-linked">Linked to</label>
+        <p-select
+          inputId="idea-linked"
+          [options]="linkedOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="filter().linked ?? null"
+          (ngModelChange)="setParam('linked', $event)"
+        />
+      </div>
+    </app-toolbar-filter>
+  </div>
+  @if (pills().length) {
+    <app-filter-pills [pills]="pills()" (clear)="setParam($event, null)" />
+  }
+  <div class="list" [class.loading]="loading()">
+    @for (idea of list(); track idea.number) {
+      <div class="list-row">
+        <button
+          type="button"
+          class="upvote"
+          [class.on]="idea.voted"
+          [disabled]="voting() === idea.number"
+          [attr.aria-pressed]="idea.voted"
+          [attr.aria-label]="(idea.voted ? 'Remove your vote for ' : 'Upvote ') + idea.title"
+          (click)="toggleVote(idea)"
+        >
+          <i class="bi bi-caret-up-fill"></i>{{ idea.votes }}
+        </button>
+        <a class="row-link" [routerLink]="['/ideas', idea.number]">
+          <div class="row-info">
+            <div class="row-title">{{ idea.title }}</div>
+            @if (idea.summary) {
+              <div class="row-description">{{ idea.summary }}</div>
+            }
+            <div class="row-metrics">
+              <p-tag
+                [value]="STATUS[idea.status].label"
+                [severity]="STATUS[idea.status].severity"
+              />
+              <span title="Comments"><i class="bi bi-chat-left-text"></i>{{ idea.comments }}</span>
+              @if (idea.draftCount) {
+                <span title="Draft issues">
+                  <i class="bi bi-pencil-square"></i>{{ idea.draftCount }}
+                  {{ idea.draftCount === 1 ? 'draft' : 'drafts' }}
+                </span>
+              }
+              @if (idea.attachmentCount) {
+                <span title="Attachments"
+                  ><i class="bi bi-paperclip"></i>{{ idea.attachmentCount }}</span
+                >
+              }
+              @if (idea.roadmapItem) {
+                <span class="ellipsis" title="Roadmap item">
+                  <i class="bi bi-signpost-2"></i
+                  >{{ roadmapTitle(idea.roadmapItem) ?? '#' + idea.roadmapItem }}
+                </span>
+              } @else if (idea.issues.length) {
+                <span title="Approach for an issue">
+                  <i class="bi bi-link-45deg"></i>
+                  @for (n of idea.issues; track n; let last = $last) {
+                    #{{ n }}{{ last ? '' : ', ' }}
+                  }
+                </span>
+              }
+            </div>
+          </div>
+          <span class="row-updated">{{ idea.createdAt | shortDate }}</span>
+        </a>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <div class="empty-state"><i class="bi bi-lightbulb"></i><span>No ideas found</span></div>
+      }
+    }
+  </div>
+</div>

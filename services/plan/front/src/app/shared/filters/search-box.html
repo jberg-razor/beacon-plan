@@ -1,0 +1,15 @@
+<p-inputgroup>
+  <input
+    pInputText
+    type="search"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="placeholder()"
+    maxlength="200"
+    [ngModel]="text()"
+    (ngModelChange)="onInput($event)"
+    (keydown.enter)="emit()"
+  />
+  <p-inputgroup-addon>
+    <p-button icon="bi bi-search" ariaLabel="Search" (onClick)="emit()" />
+  </p-inputgroup-addon>
+</p-inputgroup>

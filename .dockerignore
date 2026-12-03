@@ -1,0 +1,10 @@
+# Both images build with the repo root as context; npm ci and the builds rerun inside.
+**/node_modules/
+**/dist/
+**/.angular/
+**/.env
+.git/
+.cache/
+.plans/
+.devcontainer/
+.claude/

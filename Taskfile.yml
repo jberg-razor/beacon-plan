@@ -1,0 +1,103 @@
+version: "3"
+
+includes:
+  server: ./taskfiles/services/plan/server.yml
+  front: ./taskfiles/services/plan/front.yml
+
+tasks:
+  default:
+    cmd: task --list
+    desc: Lists all available tasks
+
+  init:
+    desc: Init project (npm ci in both services, and the server's .env)
+    cmds:
+      - task: dotenv:create
+      - task: server:init
+      - task: front:init
+
+  dotenv:create:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Create services/plan/server/.env from .env.example (keeps an existing .env)
+    status:
+      - test -f .env
+    cmds:
+      - cp .env.example .env
+      # Prefill the repo when the shell already names one.
+      - |
+        if [ -n "${BAI_PLAN_GITHUB_REPO:-}" ]; then
+          sed -i "s|^BAI_PLAN_GITHUB_REPO=.*|BAI_PLAN_GITHUB_REPO=${BAI_PLAN_GITHUB_REPO}|" .env
+        fi
+      - echo "Created services/plan/server/.env; set BAI_PLAN_GITHUB_REPO there if it is empty."
+
+  build:
+    desc: Builds both services (the front generates its API client from the server swagger)
+    cmds:
+      - task: server:build
+      - task: front:build
+
+  test:
+    desc: Run tests on both services
+    cmds:
+      - task: server:test
+      - task: front:test
+
+  lint:
+    desc: Run ESLint on both services
+    cmds:
+      - task: server:lint
+      - task: front:lint
+
+  format:
+    desc: Run lint:fix and Prettier on both services
+    cmds:
+      - task: server:format
+      - task: front:format
+
+  pre-commit:
+    desc: Run pre-commit checks (lint, format check, test, build) on both services
+    cmds:
+      - task: lint:shell
+      - task: server:pre-commit
+      - task: front:pre-commit
+
+  lint:shell:
+    dir: "{{.ROOT_DIR}}"
+    desc: Run shellcheck on the repo scripts
+    cmd: shellcheck scripts/*.sh
+
+  docker:build:
+    desc: Build the plan-server and plan-front images
+    cmds:
+      - task: server:docker:build
+      - task: front:docker:build
+
+  up:
+    dir: "{{.ROOT_DIR}}"
+    desc: Build and start plan-server (:3100) and plan-front (:4300) with Docker Compose (needs BAI_PLAN_GITHUB_REPO)
+    preconditions:
+      - sh: test -n "${BAI_PLAN_GITHUB_REPO:-}"
+        msg: "Set BAI_PLAN_GITHUB_REPO=owner/name first"
+    env:
+      # The server acts as the dev's GitHub identity: an explicit GH_TOKEN wins over gh auth.
+      GH_TOKEN:
+        sh: echo "${GH_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+    cmd: docker compose -f infra/docker-compose.yml up -d --build
+
+  down:
+    dir: "{{.ROOT_DIR}}"
+    desc: Stop and remove the Docker Compose stack
+    cmd: docker compose -f infra/docker-compose.yml down
+
+  logs:
+    dir: "{{.ROOT_DIR}}"
+    desc: Follow the Docker Compose logs
+    cmd: docker compose -f infra/docker-compose.yml logs -f
+
+  setup-labels:
+    dir: "{{.ROOT_DIR}}"
+    desc: Create or update the system labels in BAI_PLAN_GITHUB_REPO (writes to GitHub)
+    preconditions:
+      - sh: test -n "${BAI_PLAN_GITHUB_REPO:-}"
+        msg: "Set BAI_PLAN_GITHUB_REPO=owner/name first"
+    cmd: bash scripts/setup-labels.sh

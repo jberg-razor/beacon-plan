@@ -1,0 +1,30 @@
+@if (loading()) {
+  <span class="muted">Loading the discussion...</span>
+} @else {
+  @for (comment of list(); track comment.id) {
+    <div class="comment">
+      <app-avatar [person]="comment.author" />
+      <div class="comment-body">
+        <div class="who">
+          <b>&#64;{{ comment.author.login }}</b> · {{ comment.createdAt | age }}
+        </div>
+        <app-markdown-view [markdown]="comment.body" />
+      </div>
+    </div>
+  } @empty {
+    <span class="muted">No comments yet.</span>
+  }
+}
+<div class="comment-add">
+  <textarea
+    pTextarea
+    rows="2"
+    [autoResize]="true"
+    placeholder="Add a comment... (Markdown, Ctrl+Enter to post)"
+    aria-label="New comment"
+    [ngModel]="draft()"
+    (ngModelChange)="draft.set($event)"
+    (keydown)="onKeydown($event)"
+  ></textarea>
+  <p-button label="Comment" [loading]="posting()" [disabled]="posting()" (onClick)="post()" />
+</div>

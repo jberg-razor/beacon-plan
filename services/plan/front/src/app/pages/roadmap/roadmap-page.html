@@ -1,0 +1,136 @@
+<div class="page-header">
+  <div class="left"><h2>Roadmap</h2></div>
+  <div class="right">
+    <p-selectbutton
+      [options]="viewOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      ariaLabel="Roadmap view"
+      [ngModel]="view()"
+      (ngModelChange)="setParam('view', $event === 'board' ? 'board' : null)"
+    >
+      <ng-template #item let-option> <i [class]="option.icon"></i>{{ option.label }} </ng-template>
+    </p-selectbutton>
+    <p-button label="New Roadmap Item" icon="bi bi-plus-lg" routerLink="/roadmap/new" />
+  </div>
+</div>
+<div class="page-body">
+  <div class="search-toolbar">
+    <app-search-box
+      placeholder="Search roadmap..."
+      [value]="q() ?? ''"
+      (queryChange)="setParam('q', $event)"
+    />
+    <app-toolbar-filter title="Filter roadmap" [active]="pills().length">
+      <div class="filter-field">
+        <label class="filter-field-label" for="roadmap-owner">Owner</label>
+        <p-select
+          inputId="roadmap-owner"
+          [options]="ownerOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          [ngModel]="owner() ?? null"
+          (ngModelChange)="setParam('owner', $event)"
+        />
+      </div>
+    </app-toolbar-filter>
+  </div>
+  @if (pills().length) {
+    <app-filter-pills [pills]="pills()" (clear)="setParam($event, null)" />
+  }
+
+  <div cdkDropListGroup [class.loading]="saving()">
+    @if (view() === 'ranked') {
+      @for (group of groups(); track group.horizon) {
+        <div class="list-group-header">
+          <p-tag
+            [value]="HORIZON[group.horizon].label"
+            [severity]="HORIZON[group.horizon].severity"
+          />
+          <span>{{ group.items.length }}</span>
+        </div>
+        <div
+          class="list"
+          cdkDropList
+          [cdkDropListData]="group.horizon"
+          [cdkDropListDisabled]="saving()"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (item of group.items; track item.number) {
+            <a
+              class="list-row"
+              cdkDrag
+              [cdkDragData]="item"
+              [routerLink]="['/roadmap', item.number]"
+            >
+              <i class="bi bi-grip-vertical drag-handle" cdkDragHandle title="Drag to re-rank"></i>
+              <span class="rank">{{ item.rank }}</span>
+              <div class="row-info">
+                <div class="row-title">{{ item.title }}</div>
+                <div class="row-metrics">
+                  <app-avatar [person]="item.owner" emptyTitle="No owner" />
+                  <span><i class="bi bi-list-task"></i>{{ item.total }} issues</span>
+                  @if (item.ideas.length) {
+                    <span title="Ideas"
+                      ><i class="bi bi-lightbulb"></i>{{ item.ideas.length }}</span
+                    >
+                  }
+                  @if (item.target) {
+                    <span title="Target"><i class="bi bi-calendar3"></i>{{ item.target }}</span>
+                  }
+                </div>
+              </div>
+              <div class="progress-cell">
+                <app-progress [done]="item.done" [total]="item.total" />
+                <span>{{ item.total ? item.done + '/' + item.total : '—' }}</span>
+              </div>
+            </a>
+          } @empty {
+            <div class="list-drop-hint">
+              {{ loading() ? 'Loading...' : 'Drop items here' }}
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <div class="columns roadmap-columns">
+        @for (group of groups(); track group.horizon) {
+          <div>
+            <div class="column-head">
+              <p-tag
+                [value]="HORIZON[group.horizon].label"
+                [severity]="HORIZON[group.horizon].severity"
+              />
+              <span>{{ group.items.length }}</span>
+            </div>
+            <div
+              class="column-body"
+              cdkDropList
+              [cdkDropListData]="group.horizon"
+              [cdkDropListDisabled]="saving()"
+              (cdkDropListDropped)="drop($event)"
+            >
+              @for (item of group.items; track item.number) {
+                <a
+                  class="card"
+                  cdkDrag
+                  [cdkDragData]="item"
+                  [routerLink]="['/roadmap', item.number]"
+                >
+                  <div class="card-title">{{ item.title }}</div>
+                  <div class="row-metrics">
+                    <app-avatar [person]="item.owner" emptyTitle="No owner" />
+                    <app-progress [done]="item.done" [total]="item.total" />
+                    <span>{{ item.total ? item.done + '/' + item.total : '—' }}</span>
+                  </div>
+                </a>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

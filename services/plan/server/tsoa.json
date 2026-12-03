@@ -1,0 +1,25 @@
+{
+  "entryFile": "src/main.ts",
+  "noImplicitAdditionalProperties": "throw-on-extras",
+  "controllerPathGlobs": [
+    "src/**/*Controller.ts"
+  ],
+  "spec": {
+    "outputDirectory": "dist",
+    "specVersion": 3,
+    "specMerging": "recursive",
+    "spec": {
+      "info": {
+        "title": "BeaconAI Plan API",
+        "description": "Ideas, roadmap items and issues, stored in GitHub",
+        "version": "0.0.0"
+      }
+    }
+  },
+  "routes": {
+    "routesDir": "dist",
+    "iocModule": "src/ioc",
+    "authenticationModule": "src/authentication",
+    "esm": true
+  }
+}

@@ -1,0 +1,41 @@
+# beacon-plan front. Rendered at container start (envsubst) into
+# /opt/app-root/etc/nginx.default.d/, so these directives sit inside UBI9 nginx's
+# default server block (listen 8080, root /opt/app-root/src).
+#
+# nginx's own resolver re-resolves the backend host, so a restarted plan-server
+# is found again without restarting nginx.
+
+client_max_body_size ${NGINX_CLIENT_MAX_BODY_SIZE};
+
+resolver ${NGINX_RESOLVER} valid=10s;
+set $backend ${NGINX_BACKEND_URL};
+
+proxy_connect_timeout 5s;
+
+location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+}
+
+# API routes, proxied to plan-server
+location /api/ {
+    proxy_pass $backend;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+# Content-hashed build output (outputHashing: all): the name changes when the content does.
+# =404, not the index.html fallback, so a missing bundle never caches HTML as JS.
+location ~ "^/(?:(?:main|polyfills|styles|chunk)-[A-Z0-9]{8}\.(?:js|css)|media/.+)$" {
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=604800, immutable";
+}
+
+# Angular SPA: fixed names (index.html) revalidate after an upgrade.
+location / {
+    try_files $uri $uri/ /index.html;
+    add_header Cache-Control "no-cache";
+}

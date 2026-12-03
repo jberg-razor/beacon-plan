@@ -1,0 +1,226 @@
+<div class="page-header">
+  <nav class="left breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/issues"><i class="bi bi-list-task"></i>Issues</a>
+    <i class="bi bi-chevron-right sep"></i>
+    <span class="cur">
+      @if (isNew()) {
+        New Issue
+      } @else if (issue(); as issue) {
+        #{{ issue.number }} {{ issue.title }}
+      } @else {
+        ...
+      }
+    </span>
+  </nav>
+  <div class="right">
+    @if (mode() !== 'view' || issue()) {
+      <app-edit-actions
+        [mode]="mode()"
+        [saving]="saving()"
+        deleteLabel="Delete issue"
+        (startEdit)="startEdit()"
+        (cancelEdit)="cancelEdit()"
+        (save)="save()"
+        (remove)="askDelete()"
+      >
+        @if (issue(); as issue) {
+          <a
+            class="p-button p-button-text p-button-secondary github-link"
+            [href]="issue.url"
+            target="_blank"
+            rel="noopener"
+          >
+            <i class="bi bi-github"></i>GitHub
+          </a>
+        }
+      </app-edit-actions>
+    }
+  </div>
+</div>
+
+<div class="page-body">
+  @if (mode() === 'view') {
+    @if (issue(); as issue) {
+      <div class="form-page">
+        <div class="section-divider"><b>Issue</b></div>
+        <app-field-row label="Status">
+          <app-status-icon [status]="issue.status" />{{ STATUS[issue.status].label }}
+          @if (issue.draft) {
+            <p-tag severity="secondary" value="Draft" />
+          }
+        </app-field-row>
+        <app-field-row label="Priority">
+          <i class="bi" [class]="'bi ' + PRIORITY[issue.priority].icon"></i
+          >{{ PRIORITY[issue.priority].label }}
+        </app-field-row>
+        <app-field-row label="Assignee">
+          @if (issue.assignee; as assignee) {
+            <span class="person"><app-avatar [person]="assignee" />&#64;{{ assignee.login }}</span>
+          } @else {
+            <span class="muted">Unassigned</span>
+          }
+        </app-field-row>
+        <app-field-row label="Labels">
+          @if (issue.labels.length) {
+            <app-label-tags [labels]="issue.labels" />
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+        <app-field-row label="Roadmap item">
+          @if (issue.roadmapItem) {
+            <a [routerLink]="['/roadmap', issue.roadmapItem]">
+              {{ roadmapTitle(issue.roadmapItem) ?? '#' + issue.roadmapItem }}
+            </a>
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+        <app-field-row label="Idea">
+          @if (issue.idea) {
+            <a [routerLink]="['/ideas', issue.idea]">{{ idea()?.title ?? '#' + issue.idea }}</a>
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+        <app-field-row label="Blocked by">
+          @if (issue.blockedBy.length) {
+            @if (blocked()) {
+              <p-tag severity="danger" value="Blocked" />
+            }
+            <div class="stack">
+              @for (n of issue.blockedBy; track n) {
+                <a [routerLink]="['/issues', n]">#{{ n }} {{ blockerTitle(n) }}</a>
+              }
+            </div>
+          } @else {
+            <span class="muted">Nothing</span>
+          }
+        </app-field-row>
+
+        <div class="section-divider"><b>Description</b></div>
+        <app-markdown-view
+          class="form-indent"
+          [markdown]="issue.body"
+          emptyText="No description yet."
+        />
+
+        @if (issue.subIssues.length) {
+          <div class="section-divider">
+            <b
+              >Sub-issues
+              <span class="muted">{{ doneSubIssues() }} of {{ issue.subIssues.length }}</span></b
+            >
+          </div>
+          <div class="form-indent list">
+            @for (sub of issue.subIssues; track sub.number) {
+              <a class="list-row compact" [routerLink]="['/issues', sub.number]">
+                <app-status-icon [status]="sub.status" [draft]="sub.draft" />
+                <span class="row-number">#{{ sub.number }}</span>
+                <div class="row-info">
+                  <div class="row-title">{{ sub.title }}</div>
+                </div>
+                <app-avatar [person]="sub.assignee" />
+              </a>
+            }
+          </div>
+        }
+
+        <div class="section-divider"><b>Discussion</b></div>
+        <app-discussion class="form-indent" [number]="issue.number" />
+      </div>
+    } @else if (loading()) {
+      <div class="loading-page">Loading the issue...</div>
+    }
+  } @else {
+    <form class="form-page" [formGroup]="form" (ngSubmit)="save()">
+      <div class="section-divider"><b>Issue</b></div>
+      <app-field-row label="Title" [required]="true" for="issue-title">
+        <input pInputText id="issue-title" formControlName="title" maxlength="256" />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <span class="field-error">A title is required.</span>
+        }
+      </app-field-row>
+      <app-field-row label="Status" for="issue-status-edit">
+        <p-select
+          inputId="issue-status-edit"
+          formControlName="status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+        />
+      </app-field-row>
+      <app-field-row label="Priority" for="issue-priority">
+        <p-select
+          inputId="issue-priority"
+          formControlName="priority"
+          [options]="priorityOptions"
+          optionLabel="label"
+          optionValue="value"
+        />
+      </app-field-row>
+      <app-field-row label="Assignee" for="issue-assignee-edit">
+        <p-select
+          inputId="issue-assignee-edit"
+          formControlName="assignee"
+          [options]="assigneeOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+        />
+      </app-field-row>
+      <app-field-row label="Labels" for="issue-labels">
+        <p-multiselect
+          inputId="issue-labels"
+          formControlName="labels"
+          [options]="labelOptions()"
+          [filter]="true"
+          display="chip"
+          placeholder="None"
+        />
+      </app-field-row>
+      <app-field-row label="Roadmap item" for="issue-roadmap-edit">
+        <p-select
+          inputId="issue-roadmap-edit"
+          formControlName="roadmapItem"
+          [options]="roadmapOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+        />
+      </app-field-row>
+      <app-field-row label="Idea" for="issue-idea">
+        <p-select
+          inputId="issue-idea"
+          formControlName="idea"
+          [options]="ideaOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+        />
+      </app-field-row>
+      <app-field-row label="Blocked by" for="issue-blocked-by">
+        <p-multiselect
+          inputId="issue-blocked-by"
+          formControlName="blockedBy"
+          [options]="blockerOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          display="chip"
+          placeholder="Nothing"
+        />
+      </app-field-row>
+
+      <div class="section-divider"><b>Description</b></div>
+      <div class="form-indent">
+        <app-markdown-editor
+          ariaLabel="Description"
+          placeholder="What needs doing, and how we know it is done."
+          [value]="form.controls.body.value"
+          (valueChange)="form.controls.body.setValue($event)"
+        />
+      </div>
+    </form>
+  }
+</div>

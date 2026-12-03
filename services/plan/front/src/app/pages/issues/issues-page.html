@@ -1,0 +1,125 @@
+<div class="page-header">
+  <div class="left"><h2>Issues</h2></div>
+  <div class="right">
+    <p-button label="New Issue" icon="bi bi-plus-lg" routerLink="/issues/new" />
+  </div>
+</div>
+<div class="page-body">
+  <div class="search-toolbar">
+    <app-search-box
+      placeholder="Search issues..."
+      [value]="filter().q ?? ''"
+      (queryChange)="setParam('q', $event)"
+    />
+    <p-select
+      [options]="sortOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="filter().sort"
+      (ngModelChange)="setParam('sort', $event === 'updated' ? null : $event)"
+      ariaLabel="Sort issues"
+    />
+    <app-toolbar-filter title="Filter issues" [active]="pills().length">
+      <div class="filter-field">
+        <label class="filter-field-label" for="issue-status">Status</label>
+        <p-select
+          inputId="issue-status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="filter().status"
+          (ngModelChange)="setParam('status', $event === 'open' ? null : $event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label class="filter-field-label" for="issue-assignee">Assignee</label>
+        <p-select
+          inputId="issue-assignee"
+          [options]="assigneeOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          [ngModel]="filter().assignee ?? null"
+          (ngModelChange)="setParam('assignee', $event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label class="filter-field-label" for="issue-roadmap">Roadmap item</label>
+        <p-select
+          inputId="issue-roadmap"
+          [options]="roadmapOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          [ngModel]="filter().roadmapItem ?? null"
+          (ngModelChange)="setParam('roadmapItem', $event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label class="filter-field-label" for="issue-label">Label</label>
+        <p-select
+          inputId="issue-label"
+          [options]="labelOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          [ngModel]="filter().label ?? null"
+          (ngModelChange)="setParam('label', $event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label class="filter-field-label" for="issue-drafts">Draft issues</label>
+        <p-select
+          inputId="issue-drafts"
+          [options]="draftOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="filter().drafts"
+          (ngModelChange)="setParam('drafts', $event === 'hide' ? null : $event)"
+        />
+      </div>
+    </app-toolbar-filter>
+  </div>
+  @if (pills().length) {
+    <app-filter-pills [pills]="pills()" (clear)="setParam($event, null)" />
+  }
+  <div class="list" [class.loading]="loading()">
+    @for (issue of list(); track issue.number) {
+      <a class="list-row" [routerLink]="['/issues', issue.number]">
+        <app-status-icon [status]="issue.status" [draft]="issue.draft" />
+        <div class="row-info">
+          <div class="row-title">{{ issue.title }}</div>
+          <div class="row-metrics">
+            <span>#{{ issue.number }}</span>
+            @if (issue.draft) {
+              <p-tag severity="secondary" value="Draft" />
+              @if (issue.idea) {
+                <span class="ellipsis"
+                  ><i class="bi bi-lightbulb"></i>{{ ideaTitle(issue.idea) }}</span
+                >
+              }
+            }
+            @if (issue.roadmapItem) {
+              <span class="ellipsis">
+                <i class="bi bi-signpost-2"></i
+                >{{ roadmapTitle(issue.roadmapItem) ?? '#' + issue.roadmapItem }}
+              </span>
+            }
+            @if (issue.blockedBy.length) {
+              <p-tag severity="danger" value="Blocked" />
+            }
+            <app-label-tags [labels]="issue.labels" />
+          </div>
+        </div>
+        <app-avatar [person]="issue.assignee" />
+        <span class="row-updated" [title]="'Updated ' + issue.updatedAt">{{
+          issue.updatedAt | age
+        }}</span>
+      </a>
+    } @empty {
+      @if (!loading()) {
+        <div class="empty-state"><i class="bi bi-list-task"></i><span>No issues found</span></div>
+      }
+    }
+  </div>
+</div>

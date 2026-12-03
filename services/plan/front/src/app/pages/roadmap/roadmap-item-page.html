@@ -1,0 +1,184 @@
+<div class="page-header">
+  <nav class="left breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/roadmap"><i class="bi bi-signpost-2"></i>Roadmap</a>
+    <i class="bi bi-chevron-right sep"></i>
+    <span class="cur">{{ isNew() ? 'New Roadmap Item' : (item()?.title ?? '...') }}</span>
+  </nav>
+  <div class="right">
+    @if (mode() !== 'view' || item()) {
+      <app-edit-actions
+        [mode]="mode()"
+        [saving]="saving()"
+        deleteLabel="Delete roadmap item"
+        (startEdit)="startEdit()"
+        (cancelEdit)="cancelEdit()"
+        (save)="save()"
+        (remove)="askDelete()"
+      />
+    }
+  </div>
+</div>
+
+<div class="page-body">
+  @if (mode() === 'view') {
+    @if (item(); as item) {
+      <div class="form-page">
+        <div class="section-divider"><b>Roadmap item</b></div>
+        <app-field-row label="Horizon">
+          <p-tag
+            [value]="HORIZON[item.horizon].label"
+            [severity]="HORIZON[item.horizon].severity"
+          />
+          <span class="muted">Rank {{ item.rank }} of {{ rankCount() || '?' }}</span>
+        </app-field-row>
+        <app-field-row label="Owner">
+          @if (item.owner; as owner) {
+            <span class="person"><app-avatar [person]="owner" />&#64;{{ owner.login }}</span>
+          } @else {
+            <span class="muted">No owner</span>
+          }
+        </app-field-row>
+        <app-field-row label="Target">
+          @if (item.target) {
+            {{ item.target }}
+          } @else {
+            <span class="muted">None</span>
+          }
+        </app-field-row>
+        <app-field-row label="Progress">
+          <app-progress [done]="item.done" [total]="item.total" />
+          <span class="muted">{{ item.done }} of {{ item.total }} issues closed</span>
+        </app-field-row>
+
+        <div class="section-divider"><b>Description</b></div>
+        <app-markdown-view
+          class="form-indent"
+          [markdown]="item.body"
+          emptyText="No description yet."
+        />
+
+        <div class="section-divider">
+          <b>Issues</b>
+          <p-button
+            label="Add Issue"
+            icon="bi bi-plus-lg"
+            [text]="true"
+            size="small"
+            routerLink="/issues/new"
+            [queryParams]="{ roadmapItem: item.number }"
+          />
+        </div>
+        <div class="form-indent list">
+          @for (issue of issues(); track issue.number) {
+            <a class="list-row compact" [routerLink]="['/issues', issue.number]">
+              <app-status-icon [status]="issue.status" [draft]="issue.draft" />
+              <span class="row-number">#{{ issue.number }}</span>
+              <div class="row-info">
+                <div class="row-title">{{ issue.title }}</div>
+              </div>
+              @if (issue.blockedBy.length) {
+                <p-tag severity="danger" value="Blocked" />
+              }
+              <app-avatar [person]="issue.assignee" />
+            </a>
+          } @empty {
+            <span class="muted">No issues yet</span>
+          }
+        </div>
+
+        <div class="section-divider">
+          <b>Ideas</b>
+          <p-button
+            label="Link Idea"
+            icon="bi bi-link-45deg"
+            [text]="true"
+            size="small"
+            (onClick)="openIdeaPicker()"
+          />
+        </div>
+        <div class="form-indent list">
+          @for (idea of ideas(); track idea.number) {
+            <a class="list-row compact" [routerLink]="['/ideas', idea.number]">
+              <span class="upvote small" [title]="idea.votes + ' votes'">
+                <i class="bi bi-caret-up-fill"></i>{{ idea.votes }}
+              </span>
+              <div class="row-info">
+                <div class="row-title">{{ idea.title }}</div>
+              </div>
+              <p-tag
+                [value]="IDEA_STATUS[idea.status].label"
+                [severity]="IDEA_STATUS[idea.status].severity"
+              />
+            </a>
+          } @empty {
+            <span class="muted">No linked ideas</span>
+          }
+        </div>
+
+        <div class="section-divider"><b>Discussion</b></div>
+        <app-discussion class="form-indent" [number]="item.number" />
+      </div>
+
+      <app-pick-dialog
+        [(visible)]="ideaPickOpen"
+        header="Link an idea"
+        placeholder="Choose an idea"
+        hint="The idea will feed this roadmap item."
+        [options]="ideaOptions()"
+        [loading]="allIdeas() === undefined"
+        [saving]="linking()"
+        (picked)="linkIdea($event)"
+      />
+    } @else if (loading()) {
+      <div class="loading-page">Loading the roadmap item...</div>
+    }
+  } @else {
+    <form class="form-page" [formGroup]="form" (ngSubmit)="save()">
+      <div class="section-divider"><b>Roadmap item</b></div>
+      <app-field-row label="Title" [required]="true" for="roadmap-title">
+        <input pInputText id="roadmap-title" formControlName="title" maxlength="256" />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <span class="field-error">A title is required.</span>
+        }
+      </app-field-row>
+      <app-field-row label="Horizon">
+        <p-selectbutton
+          formControlName="horizon"
+          [options]="horizonOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+        />
+      </app-field-row>
+      <app-field-row label="Owner" for="roadmap-owner-edit">
+        <p-select
+          inputId="roadmap-owner-edit"
+          formControlName="owner"
+          [options]="ownerOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+        />
+      </app-field-row>
+      <app-field-row label="Target" for="roadmap-target">
+        <input
+          pInputText
+          id="roadmap-target"
+          formControlName="target"
+          maxlength="64"
+          placeholder="A quarter, such as 2027-Q1"
+        />
+      </app-field-row>
+
+      <div class="section-divider"><b>Description</b></div>
+      <div class="form-indent">
+        <app-markdown-editor
+          ariaLabel="Description"
+          placeholder="What this delivers and what success looks like."
+          [value]="form.controls.body.value"
+          (valueChange)="form.controls.body.setValue($event)"
+        />
+      </div>
+    </form>
+  }
+</div>

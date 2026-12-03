@@ -1,0 +1,37 @@
+# beacon-plan local stack: `task up` (or `docker compose -f infra/docker-compose.yml up -d --build`).
+# Both images build with the repo root as context (`..` from this file), because the
+# front build regenerates the server's dist/swagger.json to generate its API client.
+name: beacon-plan
+
+services:
+  plan-server:
+    build:
+      context: ..
+      dockerfile: services/plan/server/Dockerfile
+    image: beacon-plan-server:local
+    restart: unless-stopped
+    environment:
+      # owner/name of the plan repo. The server acts as the GitHub identity of GH_TOKEN
+      # (`task up` fills it from `gh auth token` when unset; it needs the repo scope).
+      - BAI_PLAN_GITHUB_REPO=${BAI_PLAN_GITHUB_REPO:-}
+      - GH_TOKEN=${GH_TOKEN:-}
+      - BAI_PORT=3100
+    ports:
+      - "3100:3100"
+
+  plan-front:
+    build:
+      context: ..
+      dockerfile: services/plan/front/Dockerfile
+    image: beacon-plan-front:local
+    restart: unless-stopped
+    environment:
+      - NGINX_BACKEND_URL=http://plan-server:3100
+      # Docker's embedded DNS, so nginx re-resolves plan-server after a restart.
+      - NGINX_RESOLVER=127.0.0.11
+      - NGINX_CLIENT_MAX_BODY_SIZE=11m
+    ports:
+      # UBI9 nginx is unprivileged and listens on 8080.
+      - "4300:8080"
+    depends_on:
+      - plan-server

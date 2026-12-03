@@ -1,0 +1,37 @@
+<a
+  class="file-card"
+  [class.pending]="pending()"
+  [attr.href]="href() ?? null"
+  target="_blank"
+  rel="noopener"
+  [title]="name()"
+>
+  @if (image()) {
+    <span class="thumb">
+      @if (thumbUrl()) {
+        <img [src]="thumbUrl()" alt="" />
+      } @else {
+        <i class="bi bi-image"></i>
+      }
+    </span>
+  }
+  <span class="name">{{ name() }}</span>
+  <span class="meta">
+    <i class="bi" [class]="'bi ' + icon()"></i>{{ meta() }}
+    @if (pending()) {
+      <span>· not saved yet</span>
+    }
+  </span>
+</a>
+@if (removable()) {
+  <p-button
+    styleClass="remove"
+    icon="bi bi-x-lg"
+    severity="danger"
+    [text]="true"
+    [rounded]="true"
+    size="small"
+    [ariaLabel]="'Remove ' + name()"
+    (onClick)="remove.emit()"
+  />
+}

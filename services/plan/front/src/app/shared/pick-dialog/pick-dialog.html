@@ -1,0 +1,36 @@
+<p-dialog
+  [header]="header()"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '480px' }"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+>
+  @if (hint()) {
+    <p class="hint">{{ hint() }}</p>
+  }
+  <p-select
+    class="pick-select"
+    [options]="options()"
+    optionLabel="label"
+    optionValue="value"
+    [filter]="true"
+    filterBy="label"
+    [loading]="loading()"
+    [placeholder]="placeholder()"
+    [ariaLabel]="header()"
+    appendTo="body"
+    [ngModel]="choice()"
+    (ngModelChange)="choice.set($event)"
+  />
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="visible.set(false)" />
+    <p-button
+      [label]="actionLabel()"
+      icon="bi bi-link-45deg"
+      [loading]="saving()"
+      [disabled]="saving() || choice() === null"
+      (onClick)="confirm()"
+    />
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,35 @@
+<div class="md-card">
+  <div class="md-tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="md-tab"
+      [class.on]="tab() === 'write'"
+      [attr.aria-selected]="tab() === 'write'"
+      (click)="tab.set('write')"
+    >
+      Write
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="md-tab"
+      [class.on]="tab() === 'preview'"
+      [attr.aria-selected]="tab() === 'preview'"
+      (click)="tab.set('preview')"
+    >
+      Preview
+    </button>
+  </div>
+  @if (tab() === 'write') {
+    <textarea
+      [ngModel]="value()"
+      (ngModelChange)="value.set($event)"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="ariaLabel()"
+    ></textarea>
+  } @else {
+    <app-markdown-view class="md-preview" [markdown]="value()" emptyText="Nothing to preview." />
+  }
+</div>
+<small class="hint">Markdown supported. Use a <code>```mermaid</code> block for diagrams.</small>

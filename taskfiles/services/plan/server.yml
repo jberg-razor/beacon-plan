@@ -1,0 +1,65 @@
+version: "3"
+
+includes:
+  pre-commit:
+    taskfile: ../../pre-commit.yml
+    internal: true
+
+tasks:
+  init:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Init Server (npm ci)
+    cmd: npm ci --no-fund --no-audit
+
+  start:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Start the Server on :3100 in watch mode (needs GH_TOKEN or gh auth, and BAI_PLAN_GITHUB_REPO)
+    cmd: npm run start
+
+  generate:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Generate TSOA spec + routes (writes services/plan/server/dist/swagger.json)
+    # The front's client generation reads dist/swagger.json, so this is its precondition.
+    sources:
+      - src/controllers/**/*.ts
+      - src/dto/**/*.ts
+      - tsoa.json
+    generates:
+      - dist/swagger.json
+    cmd: npm run generate
+
+  build:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Build Server
+    run: once
+    cmd: npm run build
+
+  test:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Test Server
+    cmd: npm test
+
+  lint:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Lint Server
+    cmd: npm run lint
+
+  format:
+    dir: "{{.ROOT_DIR}}/services/plan/server"
+    desc: Format Server code
+    cmds:
+      - npm run lint:fix
+      - npm run format
+
+  pre-commit:
+    desc: Run pre-commit checks for the Server
+    cmds:
+      - task: pre-commit:run
+        vars:
+          COMPONENT_DIR: services/plan/server
+
+  docker:build:
+    # Repo-root context, the same as infra/docker-compose.yml.
+    dir: "{{.ROOT_DIR}}"
+    desc: Build the Server Docker image as beacon-plan-server:local
+    cmd: docker build -f services/plan/server/Dockerfile -t beacon-plan-server:local .

@@ -1,0 +1,22 @@
+<div class="layout">
+  <aside class="sidebar" [class.collapsed]="collapsed()">
+    @if (collapsed()) {
+      <p-button
+        icon="bi bi-layout-sidebar"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Show sidebar"
+        pTooltip="Show sidebar"
+        (onClick)="setCollapsed(false)"
+      />
+    } @else {
+      <app-sidebar (collapse)="setCollapsed(true)" />
+    }
+  </aside>
+  <main class="main">
+    <router-outlet />
+  </main>
+</div>
+<p-toast position="bottom-right" />
+<p-confirmdialog />

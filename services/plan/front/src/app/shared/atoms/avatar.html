@@ -1,0 +1,15 @@
+@if (person(); as p) {
+  @if (p.avatarUrl && !failed()) {
+    <img
+      class="avatar"
+      [src]="p.avatarUrl"
+      [alt]="'@' + p.login"
+      [title]="'@' + p.login"
+      (error)="failed.set(true)"
+    />
+  } @else {
+    <span class="avatar" [title]="'@' + p.login">{{ initials() }}</span>
+  }
+} @else {
+  <span class="avatar none" [title]="emptyTitle()"><i class="bi bi-person"></i></span>
+}

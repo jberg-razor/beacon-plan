@@ -1,0 +1,13 @@
+<p-button
+  label="Filter"
+  icon="bi bi-funnel"
+  [outlined]="true"
+  [badge]="active() ? '' + active() : undefined"
+  (onClick)="panel.toggle($event)"
+/>
+<p-popover #panel>
+  <div class="filter-panel">
+    <div class="filter-panel-title">{{ title() }}</div>
+    <ng-content />
+  </div>
+</p-popover>

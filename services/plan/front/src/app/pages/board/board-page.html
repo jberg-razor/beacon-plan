@@ -1,0 +1,53 @@
+<div class="page-header">
+  <div class="left"><h2>Board</h2></div>
+  <div class="right">
+    <p-select
+      [options]="roadmapOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [filter]="true"
+      ariaLabel="Roadmap item"
+      [ngModel]="roadmapItem() ?? null"
+      (ngModelChange)="setRoadmapItem($event)"
+    />
+    <p-button
+      label="New Issue"
+      icon="bi bi-plus-lg"
+      routerLink="/issues/new"
+      [queryParams]="{ roadmapItem: roadmapItem() === 'none' ? null : (roadmapItem() ?? null) }"
+    />
+  </div>
+</div>
+<div class="page-body board-body">
+  <div class="columns board" cdkDropListGroup [class.loading]="loading()">
+    @for (column of columns(); track column.status) {
+      <div>
+        <div class="column-head">
+          <app-status-icon [status]="column.status" />
+          <b>{{ STATUS[column.status].label }}</b>
+          <span>{{ column.issues.length }}</span>
+        </div>
+        <div
+          class="column-body"
+          cdkDropList
+          [cdkDropListData]="column.status"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (issue of column.issues; track issue.number) {
+            <a class="card" cdkDrag [cdkDragData]="issue" [routerLink]="['/issues', issue.number]">
+              <div class="card-title">{{ issue.title }}</div>
+              <div class="row-metrics">
+                <span>#{{ issue.number }}</span>
+                @if (issue.blockedBy.length) {
+                  <p-tag severity="danger" value="Blocked" />
+                }
+                <span class="ellipsis grow">{{ roadmapTitle(issue.roadmapItem) ?? '' }}</span>
+                <app-avatar [person]="issue.assignee" />
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

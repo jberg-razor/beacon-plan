@@ -1,0 +1,59 @@
+{
+  "name": "beacon-plan",
+  "build": { "dockerfile": "Dockerfile" },
+  "runArgs": ["--network=host"],
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // openapi-generator-cli (the front's API client) runs a Java jar.
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "25.0.2-tem"
+    },
+    "ghcr.io/eitsupi/devcontainer-features/go-task:1": {},
+    "ghcr.io/stu-bell/devcontainer-features/claude-code:0": {},
+    "ghcr.io/devcontainers-extra/features/shellcheck:1": {}
+  },
+  "forwardPorts": [3100, 4300],
+  "portsAttributes": {
+    "3100": { "label": "plan-server" },
+    "4300": { "label": "plan-front" }
+  },
+  "mounts": [
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.ssh,target=/home/node/.ssh,readonly,type=bind",
+    "source=claude-data,target=/home/node/.claude,type=volume"
+  ],
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": "${localEnv:SSH_AUTH_SOCK}",
+    "LOCAL_WORKSPACE_FOLDER": "${localWorkspaceFolder}",
+    "CLAUDE_API_KEY": "${localEnv:CLAUDE_API_KEY}",
+    "GH_TOKEN": "${localEnv:GH_TOKEN}",
+    "BAI_PLAN_GITHUB_REPO": "${localEnv:BAI_PLAN_GITHUB_REPO}"
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "files.watcherExclude": {
+          "**/node_modules/**": true,
+          "**/.angular/**": true
+        },
+        "search.exclude": {
+          "**/.angular/**": true
+        },
+        "dev.containers.githubCLILoginWithToken": true,
+        // Lets .vscode/tasks.json open the bash, server:start and front:start terminals.
+        "task.allowAutomaticTasks": "on"
+      },
+      "extensions": [
+        "streetsidesoftware.code-spell-checker",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "angular.ng-template",
+        "anthropic.claude-code",
+        "vivaxy.vscode-conventional-commits",
+        "vitest.explorer"
+      ]
+    }
+  }
+}

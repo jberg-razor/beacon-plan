@@ -1,0 +1,70 @@
+<p-dialog
+  header="Commit to Work"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '640px' }"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+>
+  <small class="hint">
+    Checked drafts lose their <code>draft</code> label and appear in the Issues list and on the
+    board.
+  </small>
+  <div class="commit-drafts">
+    @for (draft of drafts(); track draft.number) {
+      <label class="check-row">
+        <p-checkbox
+          [binary]="true"
+          [ngModel]="checked().has(draft.number)"
+          (ngModelChange)="toggle(draft.number, $event)"
+        />
+        <span class="muted">#{{ draft.number }}</span
+        >{{ draft.title }}
+      </label>
+    }
+  </div>
+  <div class="dialog-fields">
+    <app-field-row label="Roadmap item" for="commit-roadmap">
+      <p-select
+        inputId="commit-roadmap"
+        [options]="roadmapOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        appendTo="body"
+        [ngModel]="roadmapItem()"
+        (ngModelChange)="roadmapItem.set($event)"
+      />
+    </app-field-row>
+    <app-field-row label="Status">
+      <p-selectbutton
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="status()"
+        (ngModelChange)="status.set($event)"
+      />
+    </app-field-row>
+    <app-field-row label="Idea status">
+      <label class="check-row">
+        <p-checkbox
+          [binary]="true"
+          [ngModel]="acceptIdea()"
+          (ngModelChange)="acceptIdea.set($event)"
+        />
+        Mark the idea Accepted
+      </label>
+    </app-field-row>
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="visible.set(false)" />
+    <p-button
+      label="Commit Issues"
+      icon="bi bi-check-lg"
+      [loading]="saving()"
+      [disabled]="saving()"
+      (onClick)="commit()"
+    />
+  </ng-template>
+</p-dialog>
